@@ -24,6 +24,18 @@ export const UNOWNED_CONTROLS: Readonly<Record<string, { count: number; reason: 
     count: 2,
     reason: "Theme color picker popover internals, not named by a row.",
   },
+  "src/pages/McpServerPage.tsx › McpServerPage › Button": {
+    count: 5,
+    reason: "WOOWTECH overlay：MCP 連線設定頁沒有登錄到設定搜尋目錄。",
+  },
+  "src/pages/McpServerPage.tsx › McpServerPage › DialogContent": {
+    count: 1,
+    reason: "WOOWTECH overlay：MCP 連線設定頁沒有登錄到設定搜尋目錄。",
+  },
+  "src/pages/McpServerPage.tsx › McpServerPage › Input": {
+    count: 3,
+    reason: "WOOWTECH overlay：MCP 連線設定頁沒有登錄到設定搜尋目錄。",
+  },
   "src/pages/settings/HarnessCatalog.tsx › CatalogRow › button": {
     count: 1,
     reason:

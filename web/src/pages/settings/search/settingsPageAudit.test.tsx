@@ -1412,6 +1412,8 @@ const LEFT_OUT_SECTIONS: Partial<Record<SettingsSectionId, string>> = {
     'The mode row\'s visible label is "Import", not its catalog name "What to import", and the run button shares "Import".',
   cli: "Its row needs the desktop shell's CLI bridge.",
   updates: "Its rows need the desktop shell's update bridge.",
+  "mcp-server":
+    "WOOWTECH overlay：MCP 連線設定頁沒有登錄到設定搜尋目錄（catalog 是空的），它的控制項列在 UNOWNED_CONTROLS。",
 };
 /**
  * The fix dialog's parts, and the buttons that open it on the harness rows, aren't checked for
