@@ -13,7 +13,7 @@ from woowtech_mcp_artifact import require, verify, write_json
 
 PUBLIC_IMAGE = "ghcr.io/woowtech/omnigent-server-kubernetes"
 VARIANTS = ("server", "server-kubernetes")
-CORE_VERSION = "0.23.0"
+CORE_VERSION = "0.25.0"
 
 
 def candidate_tag(

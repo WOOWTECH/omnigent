@@ -89,9 +89,9 @@ jobs:
         variant: [server, server-kubernetes]
         include:
           - variant: server
-            base: ghcr.io/omnigent-ai/omnigent-server:v0.23.0@sha256:9532f3f73c176342c748f8a1fd3632e73480cb4cc7a64446be6a835e252f2081
+            base: ghcr.io/omnigent-ai/omnigent-server:v0.25.0@sha256:708111db4aa56e542b69d553b3c9b8cc53c0482069e7c0ea7242c4e967bb75f5
           - variant: server-kubernetes
-            base: ghcr.io/omnigent-ai/omnigent-server-kubernetes:v0.23.0@sha256:3ae833b9d9bd57fa29bf9c759c94b1bfe73d342b6b16792f65a7e014323bb10d
+            base: ghcr.io/omnigent-ai/omnigent-server-kubernetes:v0.25.0@sha256:fc82b1b389b051c98ca57252de17aadb478562a4ba77dde0e4bfae26cd5c207b
         arch: [amd64, arm64]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 40
