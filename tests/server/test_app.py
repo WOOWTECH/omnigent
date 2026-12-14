@@ -318,11 +318,16 @@ async def test_hsts_header_follows_public_hsts_setting(
     assert response.headers.get("strict-transport-security") == expected
 
 
-# One deep link per top-level route in web/src/App.tsx (v0.20.0).
+# One deep link per top-level route in web/src/App.tsx (v0.25.0).
 _SPA_DEEP_LINKS = (
     "/",
     "/c/conv_abc123",
     "/canvas/c/conv_abc123",
+    "/compose/floating",
+    "/projects/demo",
+    "/space",
+    "/space/space_abc123",
+    "/workflows",
     "/settings/general",
     "/settings/members",
     "/extensions/ext_demo/reports/weekly",
@@ -377,12 +382,23 @@ def test_spa_route_prefixes_match_web_app_routes() -> None:
     A route added to ``web/src/App.tsx`` but missing from
     ``_WEB_UI_ROUTE_PREFIXES`` would 404 on refresh or when opened as a link.
     """
-    app_tsx = Path(__file__).resolve().parents[2] / "web" / "src" / "App.tsx"
+    web_src = Path(__file__).resolve().parents[2] / "web" / "src"
+    app_tsx = web_src / "App.tsx"
     if not app_tsx.exists():
         pytest.skip("web/src/App.tsx not present (server-only checkout)")
-    route_prefixes = set(
-        re.findall(r"path=\{`\$\{prefix\}/([A-Za-z0-9_-]+)", app_tsx.read_text(encoding="utf-8"))
-    )
+    source = app_tsx.read_text(encoding="utf-8")
+    route_prefixes = set(re.findall(r"path=\{`\$\{prefix\}/([A-Za-z0-9_-]+)", source))
+    # Routes declared through a path constant, e.g. `${prefix}${CHAT_SESSION_ROUTE}`.
+    for constant in set(re.findall(r"path=\{`\$\{prefix\}\$\{([A-Z_]+)\}", source)):
+        declarations = {
+            match
+            for module in web_src.rglob("*.ts")
+            for match in re.findall(
+                rf'export const {constant} = "/([A-Za-z0-9_-]+)', module.read_text(encoding="utf-8")
+            )
+        }
+        assert len(declarations) == 1, (constant, declarations)
+        route_prefixes |= declarations
     assert route_prefixes, "could not parse route paths from web/src/App.tsx"
     assert route_prefixes == server_app._WEB_UI_ROUTE_PREFIXES
 
