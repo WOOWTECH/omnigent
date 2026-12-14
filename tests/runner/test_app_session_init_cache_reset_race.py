@@ -283,7 +283,8 @@ async def test_upload_refuses_while_the_session_workspace_is_unreadable(tmp_path
         server.readable = True
         shared = await client.post(f"/v1/sessions/{_SESSION_ID}/mcp/execute", json=call)
 
-    assert "tool_groups.files setting can't be checked" in spec_less.text, spec_less.text
+    # WOOWTECH overlay：spec 解析不到時在 dispatch 前就拒絕，不會走到檔案工具自己的檢查。
+    assert "No spec available" in spec_less.text, spec_less.text
     assert "the session workspace is unknown" in refused.text, refused.text
     assert uploaded_while_unreadable == []
     assert "file_1" in shared.text, shared.text

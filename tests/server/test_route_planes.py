@@ -157,7 +157,16 @@ def test_project_routes_across_optional_routers(
             route_identity(entry.route) for entry in recorded if entry.target == "shared"
         } == set(SHARED_ROUTES)
         assert any("WEBSOCKET" in entry.methods for entry in recorded)
-        assert any("MOUNT" in entry.methods for entry in recorded) is web_ui
+        mounts = {
+            route_identity(entry.route): entry.target
+            for entry in recorded
+            if "MOUNT" in entry.methods
+        }
+        # WOOWTECH overlay：accounts 模式另外把 MCP server 掛在 /mcp，歸 session。
+        assert mounts.pop("mount:omnigent-mcp", None) == (
+            "session" if source == "accounts" else None
+        )
+        assert bool(mounts) is web_ui
 
         # New routes use URL ownership even when the endpoint has no recorded identity.
         future_targets = {
