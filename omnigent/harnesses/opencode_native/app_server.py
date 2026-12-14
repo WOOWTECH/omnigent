@@ -296,8 +296,8 @@ def list_opencode_cli_model_options(
         if cached is not None and max_age > 0 and clock - cached[0] < max_age:
             return [dict(option) for option in cached[1]]
         version = resolve_opencode_version(cli)
-        if not os.environ.get(_SKIP_VERSION_CHECK_ENV):
-            # 1.x 沒有 --standalone，也不在 0.21 harness 支援的版本範圍內。
+        if not opencode_version_check_skipped():
+            # 1.x 沒有 --standalone，也不在 harness 支援的 2.0.x 範圍內。
             check_opencode_version(version)
         try:
             completed = subprocess.run(
