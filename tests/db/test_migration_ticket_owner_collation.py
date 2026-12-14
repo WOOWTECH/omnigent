@@ -14,8 +14,8 @@ from sqlalchemy.engine import Engine
 
 from omnigent.db.db_models import SqlProjectTicket
 from omnigent.db.utils import get_or_create_engine
-from tests.db._overlay_branch import upstream_revision
 from tests._helpers.statements import recorded_statements
+from tests.db._overlay_branch import upstream_revision
 from tests.db.test_migration_scheduled_tasks import _migrate_on_one_connection
 
 _PREVIOUS = "7a1d9c4e82b6"

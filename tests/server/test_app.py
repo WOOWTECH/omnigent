@@ -394,7 +394,8 @@ def test_spa_route_prefixes_match_web_app_routes() -> None:
             match
             for module in web_src.rglob("*.ts")
             for match in re.findall(
-                rf'export const {constant} = "/([A-Za-z0-9_-]+)', module.read_text(encoding="utf-8")
+                rf'export const {constant} = "/([A-Za-z0-9_-]+)',
+                module.read_text(encoding="utf-8"),
             )
         }
         assert len(declarations) == 1, (constant, declarations)

@@ -75,7 +75,7 @@ def test_upgrade_from_released_base_reaches_both_schemas(
         # 上游 0.22～0.25 的表也要建出來（overlay 舊版的 DB 不能跳過這段）。
         tables = set(sa.inspect(engine).get_table_names())
         assert {"memories", "inbox_items", "workflows", "scheduled_task_shares"} <= tables
-        assert _V025_TABLES <= tables
+        assert tables >= _V025_TABLES
         assert _version_rows(engine) == {_HEAD}
     finally:
         engine.dispose()
@@ -102,6 +102,6 @@ def test_mcp_profiles_downgrade_and_reupgrade(tmp_path: Path) -> None:
         assert not sa.inspect(engine).has_table("memories")
         command.upgrade(config, "head")
         _assert_profiles_table(engine)
-        assert _V025_TABLES <= set(sa.inspect(engine).get_table_names())
+        assert set(sa.inspect(engine).get_table_names()) >= _V025_TABLES
     finally:
         engine.dispose()
