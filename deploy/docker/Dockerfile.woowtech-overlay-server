@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Both server variants consume the exact portable wheel produced from source S.
 # Override BASE_IMAGE with the pinned generic-server index for Podman.
-ARG BASE_IMAGE=ghcr.io/omnigent-ai/omnigent-server-kubernetes:v0.23.0@sha256:3ae833b9d9bd57fa29bf9c759c94b1bfe73d342b6b16792f65a7e014323bb10d
+ARG BASE_IMAGE=ghcr.io/omnigent-ai/omnigent-server-kubernetes:v0.25.0@sha256:fc82b1b389b051c98ca57252de17aadb478562a4ba77dde0e4bfae26cd5c207b
 FROM ${BASE_IMAGE}
 ARG SOURCE_COMMIT
 ARG WHEEL_SHA256
@@ -16,14 +16,14 @@ LABEL org.opencontainers.image.source="https://github.com/WOOWTECH/omnigent" \
 COPY deploy/docker/woowtech-runtime-security.sh deploy/docker/woowtech-pip-security.txt /build/
 RUN sh /build/woowtech-runtime-security.sh
 
-# 換檔前先確認 image 內的原檔就是 git tag v0.23.0 的版本，overlay 才只帶這次的 diff。
-# （2026-11-23 從 v0.23.0 的 server、server-kubernetes amd64 image layer 實算，兩者相同，也等於 git tag 的檔案。）
+# 換檔前先確認 image 內的原檔就是 git tag v0.25.0 的版本，overlay 才只帶這次的 diff。
+# （2026-12-14 從 v0.25.0 的 server、server-kubernetes amd64 image layer 實算，兩者相同，也等於 git tag 的檔案。）
 RUN printf '%s\n' \
-      'ed69910bc50793e9330da7644937c6784b45970575dd48d8eff1c64c54ef127a  /build/omnigent/server/routes/_sessions/orchestration.py' \
-      'f54ea4afe39fbd689af39198657b3068436224cc84789499a60cc6e22da8c334  /build/omnigent/server/app.py' \
-      '9c9f77f4f01924a2563379660c8e1da777b4f46cd2e13fc6e6e99176bb08ba81  /build/omnigent/server/routes/hosts.py' \
+      '13d5f31e3d9ad6622a6a8c378a4424535298153e322ba08b6331321f02e1cf0f  /build/omnigent/server/routes/_sessions/orchestration.py' \
+      'a170278f68a0f54c5890001d84db2fbab0a0ce762f511aef2b60ac61ac956549  /build/omnigent/server/app.py' \
+      '7e994f844ee53639e45b807c946a729ff0a18b9095af2be618ea94b55836fc86  /build/omnigent/server/routes/hosts.py' \
       '3cbeed8fecadab6f9bfb09ae5b731ae7ed28275d1f694249c7aae54e7065fe8f  /build/omnigent/server/routes/_gzip_route.py' \
-      'a342be4bf401feb8d3bc2fa4a6a7cdba3c09292faad696c70007cfaa1ee5689c  /build/omnigent/stores/host_store.py' \
+      'e0abe97a38a9d9aa32217abcca7c6db593b565580a930969c5848bbf86cac219  /build/omnigent/stores/host_store.py' \
     | sha256sum -c -
 RUN test -f /build/omnigent/server/static/web-ui/index.html
 
@@ -31,11 +31,11 @@ RUN test -f /build/omnigent/server/static/web-ui/index.html
 COPY --from=mcp-artifact / /opt/woow-artifact/
 COPY scripts/woowtech_mcp_artifact.py /opt/woow-artifact/verify.py
 RUN test -n "$SOURCE_COMMIT" && test -n "$WHEEL_SHA256" \
- && printf '%s  %s\n' "$WHEEL_SHA256" /opt/woow-artifact/omnigent-0.23.0-py3-none-any.whl | sha256sum -c - \
+ && printf '%s  %s\n' "$WHEEL_SHA256" /opt/woow-artifact/omnigent-0.25.0-py3-none-any.whl | sha256sum -c - \
  && /opt/venv/bin/python /opt/woow-artifact/verify.py verify \
       --artifact /opt/woow-artifact --source-commit "$SOURCE_COMMIT" \
  && /opt/venv/bin/python -m pip install --no-deps --no-index --force-reinstall \
-      /opt/woow-artifact/omnigent-0.23.0-py3-none-any.whl \
+      /opt/woow-artifact/omnigent-0.25.0-py3-none-any.whl \
  && rm -rf /build/omnigent /build/omnigent.egg-info \
  && /opt/venv/bin/python /opt/woow-artifact/verify.py runtime \
       --artifact /opt/woow-artifact --source-commit "$SOURCE_COMMIT" --debian-security \
