@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -35,6 +36,8 @@ class _ConversationStore:
 
 
 class _AllowPolicyEngine:
+    policies: tuple[object, ...] = ()
+
     async def evaluate(self, ctx: EvaluationContext, **_kwargs: object) -> PolicyResult:
         del ctx
         return PolicyResult(action=PolicyAction.ALLOW)
@@ -48,6 +51,11 @@ class _DisconnectedRunnerClient:
         raise ConnectionError("tunnel closed before request completed")
 
 
+def _runner_json_body(payload: dict[str, Any]) -> bytes:
+    # 跟 runner 的 JSONResponse 一樣是緊湊 JSON，才會走到直接轉發的判斷。
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+
+
 class _UnknownToolRunnerClient:
     async def post(self, *_args: object, **_kwargs: object) -> Any:
         class _Response:
@@ -56,6 +64,10 @@ class _UnknownToolRunnerClient:
 
             def json(self) -> dict[str, Any]:
                 return {"error": {"code": -32602, "message": "Unknown tool: qa_missing_tool"}}
+
+            @property
+            def content(self) -> bytes:
+                return _runner_json_body(self.json())
 
         return _Response()
 
@@ -87,7 +99,12 @@ async def test_execution_error_flag_survives_proxy_and_result_policy(
     """Execution failures stay tool errors, including after output redaction."""
 
     class PolicyEngine(_AllowPolicyEngine):
-        async def evaluate(self, ctx: EvaluationContext) -> PolicyResult:
+        # allow 沒有 TOOL_RESULT policy，走 runner 輸出直接轉發；其餘放一個不限階段的 policy。
+        policies = (
+            () if result_policy == "allow" else (SimpleNamespace(spec=SimpleNamespace(on=None)),)
+        )
+
+        async def evaluate(self, ctx: EvaluationContext, **_kwargs: object) -> PolicyResult:
             if ctx.phase == Phase.TOOL_RESULT:
                 if result_policy == "redact":
                     return PolicyResult(action=PolicyAction.ALLOW, data="redacted")
@@ -104,6 +121,10 @@ async def test_execution_error_flag_survives_proxy_and_result_policy(
             if runner_flag is not None:
                 result["isError"] = runner_flag
             return {"result": result}
+
+        @property
+        def content(self) -> bytes:
+            return _runner_json_body(self.json())
 
     class RunnerClient:
         async def post(self, *_args: object, **_kwargs: object) -> RunnerResponse:

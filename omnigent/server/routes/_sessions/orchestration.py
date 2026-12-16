@@ -16044,6 +16044,21 @@ def _runner_mcp_output_json(body: bytes) -> memoryview | None:
     return memoryview(body)[start:end] if valid else None
 
 
+# WOOWTECH overlay：帶 "error" 或 "blocked" 鍵的輸出要解析過才能標 isError，不走直接轉發。
+_RUNNER_OUTPUT_FAILURE_KEYS = (b'\\"error\\"', b'\\"blocked\\"')
+
+
+def _runner_output_may_report_failure(body: bytes) -> bool:
+    """
+    Whether the runner's tool output might be a failure object the proxy must flag.
+
+    :param body: The runner's ``/mcp/execute`` response body.
+    :returns: ``True`` when the output string holds an escaped ``"error"`` or
+        ``"blocked"`` key, so the parsed path can set ``isError``.
+    """
+    return any(key in body for key in _RUNNER_OUTPUT_FAILURE_KEYS)
+
+
 class _UnreadToolResult(dict[str, Any]):
     """
     TOOL_RESULT content, ``{"result": ...}``, whose result hasn't been parsed yet.
@@ -16493,6 +16508,7 @@ async def _handle_mcp_tools_call(
             output_json = (
                 None
                 if _tool_result_policy_may_fire(engine, namespaced_name)
+                or _runner_output_may_report_failure(exec_resp.content)
                 else _runner_mcp_output_json(exec_resp.content)
             )
             # Relayed results never reach the parsed path below; a fallback parses.
