@@ -1754,9 +1754,12 @@ async def test_native_relay_discovers_session_mcp_tools_through_gateway(
                 if transport == "http":
                     listed = bridge._handle_mcp_request("tools/list", {}, bridge_dir)["tools"]
                     memory_tools = [tool for tool in listed if tool["name"] == "memory_get"]
-                    assert len(memory_tools) >= 2
-                    assert any(tool["description"] == "Proxy memory tool" for tool in memory_tools)
-                    assert all("annotations" not in tool for tool in memory_tools)
+                    # WOOWTECH overlay：session proxy 列出的未加前綴工具就是 runner 的本機工具，
+                    # ProxyMcpManager 不重複注入；只剩受管的 memory_get，
+                    # 不會被同名工具蓋掉。
+                    assert len(memory_tools) == 1
+                    assert memory_tools[0]["description"] != "Proxy memory tool"
+                    assert memory_tools[0].get("annotations") == {"readOnlyHint": True}
                     assert any(
                         tool["name"] == "memory_list"
                         and tool.get("annotations") == {"readOnlyHint": True}
@@ -1777,7 +1780,13 @@ async def test_native_relay_discovers_session_mcp_tools_through_gateway(
                             },
                         )
                         permission.raise_for_status()
-                        assert permission.json() == {}
+                        # WOOWTECH overlay：只有受管的 memory_get，Don't Ask 照上游規則直接放行。
+                        assert permission.json() == {
+                            "hookSpecificOutput": {
+                                "hookEventName": "PreToolUse",
+                                "permissionDecision": "allow",
+                            }
+                        }
                 discovery_count = len(requests)
                 assert discovery_count > 1
 

@@ -205,6 +205,9 @@ user-visible behavior. It then uses exactly these four H2 sections in order:
   app's ⇧⌘Space panel: opening it from any app, hiding it with its draft, launching
   on an online host, This Mac or a new sandbox, and its release flag.
 
+- [Omnigent MCP server](./omnigent-mcp-server.md) covers admin-managed account
+  profiles, one-time bearer URLs, revocation and external session/automation tools.
+
 - [GitLab merge requests](./gitlab.md) covers the shared MR panel, composer,
   Canvas links, and native tracking.
 

@@ -3881,6 +3881,13 @@ function NewChatLandingContent({
     canLoadHostModels("pi-native"),
     { poll: selectedNativeHarness === "pi-native" },
   );
+  const {
+    data: hostOpencodeModelOptions,
+    isLoading: hostOpencodeModelsLoading,
+    error: hostOpencodeModelsError,
+  } = useHostModelOptions(selectedHostId, "opencode-native", canLoadHostModels("opencode-native"), {
+    poll: selectedNativeHarness === "opencode-native",
+  });
   // Keep this host's cached choices while requests wait for readiness.
   // A fetched catalog, including an empty one, takes precedence.
   const cachedHostModels =
@@ -3924,6 +3931,12 @@ function NewChatLandingContent({
     hostPiModelOptions,
     hostPiModelsLoading,
     cachedHostModels?.pi,
+  );
+  const availableOpencodeModels = availableHostModels(
+    "opencode-native",
+    hostOpencodeModelOptions,
+    hostOpencodeModelsLoading,
+    cachedHostModels?.opencode,
   );
   const {
     data: hostDevinModelOptions,
@@ -4053,6 +4066,22 @@ function NewChatLandingContent({
           })),
     [availablePiModels, sandboxSelected, sandboxCatalog],
   );
+  const opencodeModelOptions = useMemo(
+    () =>
+      sandboxSelected
+        ? (sandboxCatalog ?? [])
+        : (availableOpencodeModels ?? []).map((option) => ({
+            id: option.id,
+            model: option.model,
+            displayName: nativeModelLabel(option),
+            isDefault: option.isDefault,
+            source: option.source,
+          })),
+    [availableOpencodeModels, sandboxSelected, sandboxCatalog],
+  );
+  // 只有 Model 一列（沒有 permission mode）的 harness：Pi 與 OpenCode。
+  const modelOnlyPickerOptions =
+    selectedNativeHarness === "opencode-native" ? opencodeModelOptions : piModelOptions;
   const supportsPermissionMode = nativeAgentHasCapability(selectedAgent, "permissionMode");
   const supportsDevinMode = nativeAgentHasCapability(selectedAgent, "devinMode");
   const supportsApprovalMode = nativeAgentHasCapability(selectedAgent, "approvalMode");
@@ -4154,15 +4183,15 @@ function NewChatLandingContent({
     }
     if (supportsModelPicker && !supportsPermissionMode) {
       const modelValue =
-        piModelOptions.find((model) => model.id === pickedModel)?.displayName ??
-        defaultModelLabel(piModelOptions);
+        modelOnlyPickerOptions.find((model) => model.id === pickedModel)?.displayName ??
+        defaultModelLabel(modelOnlyPickerOptions);
       const thinkingLevelValue = normalizeEffortLabel(pickedEffort);
       return [
         { label: "Model", value: modelValue },
         ...(selectedNativeHarness === "pi-native" && thinkingLevelValue
           ? [{ label: "Thinking level", value: thinkingLevelValue }]
           : []),
-        ...sourceRows(piModelOptions),
+        ...sourceRows(modelOnlyPickerOptions),
       ];
     }
     if (supportsPermissionMode) {
@@ -4272,7 +4301,7 @@ function NewChatLandingContent({
     pickedModel,
     claudeModelOptions,
     codexModelOptions,
-    piModelOptions,
+    modelOnlyPickerOptions,
     pickedEffort,
     permissionMode,
     approvalMode,
@@ -4300,9 +4329,11 @@ function NewChatLandingContent({
         ? devinModelOptions
         : selectedNativeHarness === "pi-native"
           ? piModelOptions
-          : selectedNativeHarness === "codex-native"
-            ? codexModelOptions
-            : [];
+          : selectedNativeHarness === "opencode-native"
+            ? opencodeModelOptions
+            : selectedNativeHarness === "codex-native"
+              ? codexModelOptions
+              : [];
   const pickerModelsLoading =
     sandboxCatalogPending ||
     (!sandboxSelected &&
@@ -4313,9 +4344,11 @@ function NewChatLandingContent({
           ? hostCodexModelsLoading
           : selectedNativeHarness === "pi-native"
             ? hostPiModelsLoading
-            : selectedNativeHarness === "devin-native"
-              ? hostDevinModelsLoading
-              : false));
+            : selectedNativeHarness === "opencode-native"
+              ? hostOpencodeModelsLoading
+              : selectedNativeHarness === "devin-native"
+                ? hostDevinModelsLoading
+                : false));
   const pickerModelsError = sandboxSelected
     ? sandboxCatalogError || sandboxDefaultCatalogError
       ? new Error((sandboxCatalogError ?? sandboxDefaultCatalogError)!)
@@ -4326,7 +4359,9 @@ function NewChatLandingContent({
         ? hostCodexModelsError
         : selectedNativeHarness === "devin-native"
           ? hostDevinModelsError
-          : null;
+          : selectedNativeHarness === "opencode-native"
+            ? hostOpencodeModelsError
+            : null;
   const modelCatalogLookupEnabled = sandboxSelected
     ? sandboxPreviewEnabled && sandboxInferenceConfigured
     : selectedNativeHarness !== null && canLoadHostModels(selectedNativeHarness);
@@ -4400,6 +4435,7 @@ function NewChatLandingContent({
               claude: availableClaudeModels,
               codex: availableCodexModels,
               pi: availablePiModels,
+              opencode: availableOpencodeModels,
             },
           }
         : null,
@@ -4412,6 +4448,7 @@ function NewChatLandingContent({
       availableClaudeModels,
       availableCodexModels,
       availablePiModels,
+      availableOpencodeModels,
     ],
   );
   useEffect(() => {
@@ -4764,6 +4801,7 @@ function NewChatLandingContent({
     "claude-native": availableClaudeModels,
     "codex-native": availableCodexModels,
     "pi-native": availablePiModels,
+    "opencode-native": availableOpencodeModels,
     "devin-native": hostDevinModelOptions,
   };
   const pickerEntrySummaries = Object.fromEntries(
@@ -4784,9 +4822,11 @@ function NewChatLandingContent({
             ? codexModelOptions
             : native.iconKind === "pi"
               ? piModelOptions
-              : native.iconKind === "devin"
-                ? devinModelOptions
-                : [];
+              : native.iconKind === "opencode"
+                ? opencodeModelOptions
+                : native.iconKind === "devin"
+                  ? devinModelOptions
+                  : [];
       const savedFusion = fusionOption(catalog)?.fusion;
       // Preserve saved IDs while host data is absent; an empty result is authoritative.
       const hostCatalogUnavailable =
@@ -4895,8 +4935,8 @@ function NewChatLandingContent({
   // model seed falls back to the remembered pick, and the remembered-routing
   // seed below stays live (an invalid pin must not suppress it).
   const projectModelVocab =
-    selectedNativeHarness === "pi-native"
-      ? piModelOptions
+    selectedNativeHarness === "pi-native" || selectedNativeHarness === "opencode-native"
+      ? modelOnlyPickerOptions
       : selectedNativeHarness === "claude-native"
         ? claudeModelOptions
         : selectedNativeHarness === "devin-native"
@@ -4996,6 +5036,16 @@ function NewChatLandingContent({
           : "",
       );
     }
+    if (selectedNativeHarness === "opencode-native") {
+      // OpenCode 只有 Model 一軸；清掉其他 harness 留下的 effort。
+      setPickedModel(
+        projectSeed(opencodeModelOptions) ??
+          (stored.model != null && opencodeModelOptions.some((model) => model.id === stored.model)
+            ? stored.model
+            : ""),
+      );
+      setPickedEffort("");
+    }
     if (supportsPermissionMode) {
       setPermissionMode(
         resolve(CLAUDE_NATIVE_PERMISSION_MODES, CLAUDE_NATIVE_DEFAULT_PERMISSION_MODE),
@@ -5072,6 +5122,7 @@ function NewChatLandingContent({
     claudeModelOptions,
     codexModelOptions,
     piModelOptions,
+    opencodeModelOptions,
     projectDefaultModel,
     projectDefaultEffort,
     readRememberedHarnessOptions,
