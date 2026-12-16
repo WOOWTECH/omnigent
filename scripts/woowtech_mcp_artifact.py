@@ -25,11 +25,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 RECEIPT = "WOOW_BUILD_RECEIPT.json"
 MANIFEST = "WOOW_CONTENT_MANIFEST.json"
-CORE_VERSION = "0.25.0"
+CORE_VERSION = "0.26.0"
 WHEEL = f"omnigent-{CORE_VERSION}-py3-none-any.whl"
 UI = "omnigent/server/static/web-ui/"
-# Alembic head：0.23.0 overlay 的 merge revision（zb4c5d6e7f80）與上游 v0.25.0 head 再合併。
-MIGRATION = "zc5d6e7f8091"
+# Alembic head：0.25.0 overlay 的 merge revision（zc5d6e7f8091）與上游 v0.26.0 head 再合併。
+MIGRATION = "zd6e7f8091a2"
 BUILD_PYTHON = "3.12.14"
 NODE_VERSION = "v22.23.3"
 PNPM_VERSION = "11.15.1"
@@ -49,6 +49,9 @@ MARKERS = {
     ],
     "omnigent/db/migrations/versions/zc5d6e7f8091_merge_mcp_profiles_and_v0250_head.py": [
         b'("6f11a0d98172", "zb4c5d6e7f80")',
+    ],
+    "omnigent/db/migrations/versions/zd6e7f8091a2_merge_mcp_profiles_and_v0260_head.py": [
+        b'("oe1a2b3c4d5f", "zc5d6e7f8091")',
     ],
     "omnigent/server/routes/accounts_auth.py": [b"verify_account_password"],
     "omnigent/server/routes/_sessions/orchestration.py": [
