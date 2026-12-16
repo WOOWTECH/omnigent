@@ -213,7 +213,7 @@ def test_workflow_passes_exact_shared_wheel_and_preserves_host() -> None:
     dockerfile = (_ROOT / "deploy/docker/Dockerfile.woowtech-overlay-server").read_text()
     assert '--image-variant "$IMAGE_VARIANT"' in dockerfile
     old = yaml.safe_load(
-        (_ROOT / ".github/workflows/woowtech-overlay-v0250-qa-image.yml").read_text()
+        (_ROOT / ".github/workflows/woowtech-overlay-v0260-qa-image.yml").read_text()
     )
     assert old["jobs"]["native-mcp"]["uses"] == "./.github/workflows/woowtech-mcp-artifacts.yml"
     assert old["jobs"]["build"]["strategy"]["matrix"]["include"] == [

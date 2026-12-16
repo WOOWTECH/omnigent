@@ -68,6 +68,8 @@ export async function createMcpServerProfile(input: {
   try {
     const response = await authenticatedFetch(withBasePath("/v1/admin/mcp-server/profiles"), {
       method: "POST",
+      // 429 代表 server 沒收下，重送不會多建一組 profile。
+      retryRateLimited: true,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
     });
@@ -82,7 +84,7 @@ export async function revokeMcpServerProfile(profileId: string): Promise<McpServ
   try {
     const response = await authenticatedFetch(
       withBasePath(`/v1/admin/mcp-server/profiles/${encodeURIComponent(profileId)}`),
-      { method: "DELETE" },
+      { method: "DELETE", retryRateLimited: true },
     );
     if (!response.ok) return { ok: false, error: await errorMessage(response) };
     return { ok: true, value: undefined };
